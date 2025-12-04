@@ -154,7 +154,7 @@ function displayMovieMessage(nickname, url, original_url) {
         </div>
         <div class="message-content">
             <a href="${original_url}" target="_blank" style="word-break: break-all; font-size: 12px; display: block; margin-bottom: 10px;">${original_url}</a>
-            <iframe src="${url}" width="400" height="400" frameborder="0" allowfullscreen sandbox="allow-same-origin allow-scripts allow-popups allow-forms"></iframe>
+            <iframe src="${url}" width="400" height="400" frameborder="0" allow="autoplay; fullscreen" sandbox="allow-same-origin allow-scripts allow-popups allow-forms" autoplay></iframe>
             <div class="movie-error" style="display: none; color: red; font-size: 12px; margin-top: 5px;">
                 视频加载失败，请尝试点击原始链接观看
             </div>
@@ -590,12 +590,6 @@ function insertEmoji(emoji) {
 // 事件监听
 sendBtn.addEventListener('click', sendMessage);
 
-messageInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
-        sendMessage();
-    }
-});
-
 // Emoji按钮点击事件
 emojiBtn.addEventListener('click', () => {
     emojiPicker.classList.toggle('show');
@@ -695,6 +689,14 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 页面加载时自动加载历史记录
     loadHistoryMessages();
+    
+    // 添加回车键事件监听
+    messageInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
 });
 
 // 加载历史消息
@@ -905,7 +907,7 @@ function displayMovieMessage(nickname, url, original_url, time = null) {
         </div>
         <div class="message-content">
             <a href="${original_url}" target="_blank" style="word-break: break-all; font-size: 12px; display: block; margin-bottom: 10px;">${original_url}</a>
-            <iframe src="${url}" width="400" height="400" frameborder="0" allowfullscreen sandbox="allow-same-origin allow-scripts allow-popups allow-forms"></iframe>
+            <iframe src="${url}" width="400" height="400" frameborder="0" allow="autoplay; fullscreen" sandbox="allow-same-origin allow-scripts allow-popups allow-forms" autoplay></iframe>
             <div class="movie-error" style="display: none; color: red; font-size: 12px; margin-top: 5px;">
                 视频加载失败，请尝试点击原始链接观看
             </div>

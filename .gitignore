@@ -25,6 +25,9 @@ logs/
 .DS_Store
 Thumbs.db
 
+# 数据库文件
+chat.db
+
 # 环境变量文件
 .env
 .env.local

@@ -21,12 +21,9 @@ def init_db():
     conn = sqlite3.connect(app.config['DATABASE'])
     cursor = conn.cursor()
     
-    # 删除旧的users表（如果存在）
-    cursor.execute('DROP TABLE IF EXISTS users')
-    
-    # 创建用户表
+    # 创建用户表（如果不存在）
     cursor.execute('''
-    CREATE TABLE users (
+    CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         username TEXT UNIQUE NOT NULL,
         password TEXT NOT NULL,
@@ -103,9 +100,6 @@ def save_message(username, message_type, content, additional_data=None):
     finally:
         conn.close()
 
-# 在应用启动时初始化数据库
-init_db()
-
 # 配置OpenAI客户端
 openai.api_key = "sk-qnefgnmlhjscyqapfjqklknpjiftbsuljfrjprckddthlzes"
 openai.api_base = "https://api.siliconflow.cn/v1"
@@ -132,10 +126,6 @@ def test_api_connection():
 # MD5加密函数
 def md5_hash(password):
     return hashlib.md5(password.encode('utf-8')).hexdigest()
-
-# 在应用启动时直接测试API连接
-print("启动应用，准备测试API连接...")
-test_api_connection()
 
 # 加载配置文件
 CONFIG_FILE = 'config.json'
@@ -203,14 +193,12 @@ def register():
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
-    config = load_config()
     if request.method == 'POST':
         username = request.form['username'].strip()
         password = request.form['password'].strip()
-        server = request.form['server']
         
         if not username or not password:
-            return render_template('login.html', error='请输入用户名和密码', servers=config['servers'])
+            return render_template('login.html', error='请输入用户名和密码')
         
         # 验证用户身份
         conn = get_db()
@@ -220,30 +208,29 @@ def login():
         conn.close()
         
         if not user:
-            return render_template('login.html', error='用户名不存在', servers=config['servers'])
+            return render_template('login.html', error='用户名不存在')
         
         if user['password'] != md5_hash(password):
-            return render_template('login.html', error='密码错误', servers=config['servers'])
+            return render_template('login.html', error='密码错误')
         
         if username in online_users:
-            return render_template('login.html', error='用户已在线', servers=config['servers'])
+            return render_template('login.html', error='用户已在线')
         
         # 登录成功，更新用户状态
         update_user_status(username, 'online')
         
         session['username'] = username
-        session['server'] = server
         session['user_id'] = user['id']
         session['is_admin'] = user['is_admin']
         return redirect(url_for('chat'))
     
-    return render_template('login.html', servers=config['servers'], success=request.args.get('success'))
+    return render_template('login.html', success=request.args.get('success'))
 
 @app.route('/chat')
 def chat():
-    if 'nickname' not in session:
+    if 'username' not in session:
         return redirect(url_for('login'))
-    return render_template('chat.html', nickname=session['nickname'])
+    return render_template('chat.html', nickname=session['username'])
 
 @app.route('/logout')
 def logout():
@@ -336,10 +323,10 @@ def delete_user(user_id):
 
 @socketio.on('connect')
 def handle_connect():
-    if 'nickname' not in session:
+    if 'username' not in session:
         return False
     
-    nickname = session['nickname']
+    nickname = session['username']
     online_users[nickname] = request.sid
     join_room(room_name)
     
@@ -370,14 +357,14 @@ def handle_disconnect():
 
 @socketio.on('send_message')
 def handle_message(data):
-    if 'nickname' not in session:
+    if 'username' not in session:
         return
     
     message = data['message'].strip()
     if not message:
         return
     
-    nickname = session['nickname']
+    nickname = session['username']
     
     # 处理@查天气指令
     weather_match = re.search(r'@查天气\s+(.+)', message)
@@ -1039,4 +1026,12 @@ def handle_news_request(nickname, room_name, original_message):
 
 
 if __name__ == '__main__':
-    socketio.run(app, host='0.0.0.0', port=5000, debug=True)
+    # 在应用启动时初始化数据库
+    init_db()
+    
+    # 在应用启动时直接测试API连接
+    print("启动应用，准备测试API连接...")
+    test_api_connection()
+    
+    # 启动服务器，固定使用本地地址
+    socketio.run(app, host='127.0.0.1', port=5000, debug=True)
